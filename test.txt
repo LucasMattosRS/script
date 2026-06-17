@@ -1,0 +1,84 @@
+Passo a passo — teste CN52N com 2 ordens
+1. Inserir 2 ordens de teste no banco
+Conecte no PostgreSQL e rode:
+
+-----------------------------------------------------------------------------------
+INSERT INTO construcao_sp.obras (ovnota, id_tipo, status_rpa)
+VALUES
+  ('SEU_NUMERO_OV_1', 1, NULL),
+  ('SEU_NUMERO_OV_2', 1, NULL);
+id_tipo = 1 — qualquer tipo cujo tipos.id_grupo = 1. Confirme no banco com:
+SELECT id FROM construcao_sp.tipos WHERE id_grupo = 1 LIMIT 5;
+------------------------------------------------------------------------------------
+Aqui o passo a passo da parte de cima mais detalhado
+
+Como inserir as ordens de teste — passo a passo
+Ferramenta para conectar ao banco
+Use qualquer uma dessas:
+
+DBeaver (gratuito, recomendado)
+pgAdmin
+psql no terminal
+Dados de conexão (do .env):
+
+Host:     edpbr1050
+Port:     5432
+Database: construcao_sp
+User:     construcaosp
+Password: edp@2024
+
+Passo 1 — Descobrir um id_tipo válido
+A query de busca exige tipos.id_grupo = 1. Rode isso primeiro:
+
+SELECT id, id_grupo
+FROM construcao_sp.tipos
+WHERE id_grupo = 1
+LIMIT 5;
+Anote qualquer id que aparecer (ex: 3). Esse será o seu id_tipo.
+
+Passo 2 — Inserir as 2 ordens de teste
+Substitua 3 pelo id que encontrou no passo anterior, e coloque os números reais das OVs:
+
+INSERT INTO construcao_sp.obras (ovnota, id_tipo, status_rpa)
+VALUES
+  ('1700000275', 3, NULL),
+  ('1700000276', 3, NULL);
+
+Passo 3 — Confirmar que o script vai enxergar elas
+
+SELECT id, ovnota, status_rpa
+FROM construcao_sp.obras
+WHERE status_rpa IS NULL
+ORDER BY id DESC
+LIMIT 5;
+As 2 ordens devem aparecer aqui.
+
+Passo 4 — Após o teste, limpar
+
+DELETE FROM construcao_sp.obras
+WHERE ovnota IN ('1700000275', '1700000276');
+---------------------------------------------------------------------------------------
+
+2. Abrir e logar no SAP GUI
+Abra o SAP Logon manualmente
+Faça login no sistema normalmente
+Deixe a sessão aberta na tela inicial (tela de transações)
+--------------------------------------------------------------------------------------
+3. Rodar o job CN52N manualmente
+Na pasta project/, abra um terminal Python e execute:
+cd project
+python -c "from services.cn52n_service import processar_cn52n; processar_cn52n()"
+---------------------------------------------------------------------------------------
+4. Acompanhar o que acontece
+O script vai:
+Buscar as 2 ordens no banco
+Abrir CN52N no SAP, inserir os 2 números, definir layout /SIGO, enviar para spool "CN52N"
+Abrir SP02, filtrar pelo spool "CN52N", exportar para \\EBEAT-FP1\Construção\Arthur Falcão\Scripts\CN52N.txt
+---------------------------------------------------------------------------------------
+5. Verificar o resultado
+Confirme que o arquivo CN52N.txt apareceu em \\EBEAT-FP1\Construção\Arthur Falcão\Scripts\
+Cheque os logs em C:\Users\Satel SP\Desktop\Pasta Local\logs\app.log
+---------------------------------------------------------------------------------------
+6. Limpar após o teste
+DELETE FROM construcao_sp.obras
+WHERE ovnota IN ('SEU_NUMERO_OV_1', 'SEU_NUMERO_
